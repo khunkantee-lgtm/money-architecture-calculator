@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Architecture · สรุปกรมธรรม์และวิเคราะห์ความคุ้มครอง</title>
+<style>
+:root{
+  --navy:#16324f; --navy2:#1f4870; --rose:#b3204a; --ink:#1d2433; --muted:#5f6b7d;
+  --line:#d9dee7; --bg:#f3f5f9; --card:#fff; --green:#1f7a4d; --amber:#a86500; --red:#b00020;
+  --soft-blue:#e8f0f8; --soft-rose:#fbeaf0; --soft-green:#e7f4ec; --soft-amber:#fdf3e1;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,"Sukhumvit Set","Thonburi","Sarabun","Leelawadee UI","Tahoma",sans-serif;
+  font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+header{background:linear-gradient(90deg,var(--navy),var(--navy2) 70%,var(--rose));color:#fff;padding:14px 20px;
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px;letter-spacing:.5px}
+header .sub{font-size:12.5px;opacity:.85}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;font-size:14px}
+.b-save{background:#2e8b57;color:#fff}.b-load{background:#3d5a80;color:#fff}.b-print{background:#fff;color:var(--navy)}
+.b-new{background:rgba(255,255,255,.18);color:#fff}
+.b-add{background:var(--navy);color:#fff}.b-del{background:#eee;color:#a00;padding:6px 10px;font-size:13px}
+.b-ghost{background:#eef2f7;color:var(--navy)}
+nav.tabs{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;gap:4px;padding:6px 10px}
+nav.tabs button{background:transparent;color:var(--muted);white-space:nowrap;border-radius:10px}
+nav.tabs button.on{background:var(--navy);color:#fff}
+nav.tabs .n{display:inline-block;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.08);font-size:12px;line-height:20px;margin-right:6px;text-align:center}
+nav.tabs button.on .n{background:rgba(255,255,255,.25)}
+main{max-width:1180px;margin:0 auto;padding:16px}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px;color:var(--navy)}
+.card h3{margin:14px 0 8px;font-size:15px;color:var(--navy)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.grid.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select,textarea{font:inherit;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.calc{background:var(--soft-blue);border-radius:9px;padding:9px 10px;font-weight:700;color:var(--navy);text-align:right}
+.guess{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:#ffe2a8;color:#6b4a00;margin-left:4px;vertical-align:middle;font-weight:600}
+.warn{background:#fff4d6;border:1px solid #f0c15a;color:#6b4a00;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.note{font-size:12.5px;color:var(--muted)}
+.kpis{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin:10px 0}
+.kpi{border-radius:12px;padding:10px 12px}
+.kpi .t{font-size:12.5px;color:var(--muted)}
+.kpi .v{font-size:20px;font-weight:700}
+.kpi .s{font-size:12px;color:var(--muted)}
+.k-rose{background:var(--soft-rose)}.k-rose .v{color:var(--rose)}
+.k-blue{background:var(--soft-blue)}.k-blue .v{color:var(--navy)}
+.k-green{background:var(--soft-green)}.k-green .v{color:var(--green)}
+.k-amber{background:var(--soft-amber)}.k-amber .v{color:var(--amber)}
+.tbl-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid #edf0f4;text-align:right;white-space:nowrap}
+th{background:var(--navy);color:#fff;position:sticky;top:0;font-weight:600;text-align:center}
+td.l,th.l{text-align:left}td.c{text-align:center}
+tr.ret td{background:var(--soft-amber)}
+tr.now td{background:var(--soft-blue);font-weight:700}
+tfoot td{font-weight:700;background:#f1f4f8}
+.neg{color:var(--red)}.pos{color:var(--green)}
+.pol{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;background:#fbfcfe}
+.pol-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pol-head b{color:var(--navy);font-size:15px}
+details{margin-top:8px}
+details summary{cursor:pointer;color:var(--navy);font-weight:600;margin:6px 0}
+.gap{display:grid;grid-template-columns:200px 1fr 120px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f4}
+.gap:last-child{border-bottom:0}
+.gap .name{font-weight:700;color:var(--navy)}
+.gap .name small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.bar{position:relative;height:22px;background:#eef1f5;border-radius:11px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:11px}
+.bar span{position:absolute;left:10px;top:1px;font-size:12.5px;font-weight:600;color:#1d2433}
+.gap .st{text-align:center;font-weight:700;border-radius:9px;padding:4px 6px;font-size:13px}
+.st.ok{background:var(--soft-green);color:var(--green)}.st.mid{background:var(--soft-amber);color:var(--amber)}.st.bad{background:var(--soft-rose);color:var(--rose)}
+.gap .det{grid-column:2 / 4;font-size:12.5px;color:var(--muted);margin-top:-4px}
+@media (max-width:700px){.gap{grid-template-columns:1fr}.gap .det{grid-column:1}}
+.insight{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.insight .box{background:#f7f9fc;border-radius:12px;padding:10px 12px;font-size:13.5px}
+.insight .box b{color:var(--navy)}
+.sheet-head{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;border-bottom:3px solid var(--rose);padding-bottom:8px;margin-bottom:12px}
+.sheet-head .who{font-size:20px;font-weight:700;color:var(--navy)}
+svg text{font-family:inherit}
+footer{text-align:center;font-size:12px;color:var(--muted);padding:10px 16px 30px}
+.print-only{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:11.5px}
+  header .btns,nav.tabs,.no-print,.b-del{display:none!important}
+  header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  section.tab{display:none!important}
+  section.tab.printable{display:block!important;break-before:page}
+  section.tab.printable:first-of-type{break-before:auto}
+  .card{break-inside:avoid-page;border:1px solid #ccc}
+  .tbl-wrap{max-height:none;overflow:visible;border:0}
+  th{position:static}
+  th,.kpi,.bar i,.st,tr.ret td,tr.now td,.warn{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .print-only{display:block}
+  input,select,textarea{border:0;padding:0;appearance:none;-webkit-appearance:none;font-weight:600}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>MONEY ARCHITECTURE</h1>
+    <div class="sub">สรุปกรมธรรม์ · วิเคราะห์ช่องว่างความคุ้มครอง · วางแผนเกษียณ · MR.money architecture</div>
+  </div>
+  <div class="btns">
+    <button class="b-new" onclick="newCase()">เคสใหม่</button>
+    <button class="b-new" onclick="loadSample()">ตัวอย่าง</button>
+    <button class="b-load" onclick="document.getElementById('fileIn').click()">เปิดเคส</button>
+    <button class="b-save" onclick="saveCase()">บันทึกเคส</button>
+    <button class="b-print" onclick="printReport()">พิมพ์ / PDF ให้ลูกค้า</button>
+    <input type="file" id="fileIn" accept=".json,application/json" style="display:none" onchange="loadCase(this)">
+  </div>
+</header>
+<nav class="tabs" id="tabs">
+  <button data-t="t1" class="on"><span class="n">1</span>ข้อมูลลูกค้า</button>
+  <button data-t="t2"><span class="n">2</span>กรมธรรม์ที่มี</button>
+  <button data-t="t3"><span class="n">3</span>สรุปกรมธรรม์</button>
+  <button data-t="t4"><span class="n">4</span>วิเคราะห์ช่องว่าง</button>
+  <button data-t="t5"><span class="n">5</span>แผนเกษียณ</button>
+</nav>
+<main>
+<div class="warn no-print"><b>ฉบับร่างให้ตรวจ:</b> ค่าที่มีป้าย <span class="guess">สมมติฐาน</span> เป็นค่าตั้งต้นที่ยังไม่ได้ยืนยัน แก้ได้ในแท็บวิเคราะห์ ข้อมูลเก็บในเครื่องนี้เท่านั้น ใช้ "บันทึกเคส" เพื่อเก็บเป็นไฟล์</div>
+
+<!-- ========== 1 ข้อมูลลูกค้า ========== -->
+<section class="tab on" id="t1">
+  <div class="card"><h2>ข้อมูลส่วนตัว</h2><div class="grid" id="f-person"></div></div>
+  <div class="card"><h2>รายได้ ภาระ และครอบครัว</h2><div class="grid" id="f-money"></div></div>
+  <div class="card"><h2>สวัสดิการที่มีอยู่ (นอกจากกรมธรรม์ส่วนตัว)</h2><div class="grid" id="f-welfare"></div></div>
+  <div class="card"><h2>สุขภาพและความกังวล</h2><div class="grid g2" id="f-health"></div></div>
+  <div class="card"><h2>คำถามเก็บข้อมูล (จากชุดคำถามกลุ่มผู้มุ่งหวังสุขภาพ)</h2><div class="grid g2" id="f-ff"></div></div>
+</section>
+
+<!-- ========== 2 กรมธรรม์ ========== -->
+<section class="tab" id="t2">
+  <div class="card">
+    <h2>กรมธรรม์ที่ลูกค้ามีอยู่</h2>
+    <p class="note">กรอกจากหน้าตารางกรมธรรม์ 1 ฉบับต่อ 1 กล่อง เลือก "ประเภท" ก่อน แล้วฟอร์มจะเปิดเฉพาะช่องที่ต้องใช้ ใส่อายุเป็นอายุของลูกค้า</p>
+    <div id="polList"></div>
+    <button class="b-add" onclick="addPolicy()">+ เพิ่มกรมธรรม์</button>
+  </div>
+  <div class="card">
+    <h2>ประวัติการเคลม</h2>
+    <div class="tbl-wrap"><table><thead><tr><th>วันที่</th><th class="l">โรค/สาเหตุ</th><th class="l">โรงพยาบาล</th><th>ค่ารักษาจริง</th><th>บริษัทจ่าย</th><th>จ่ายเอง</th><th class="l">กรมธรรม์ที่ใช้</th><th></th></tr></thead><tbody id="claimRows"></tbody></table></div>
+    <p><button class="b-add" onclick="addClaim()">+ เพิ่มการเคลม</button></p>
+  </div>
+</section>
+
+<!-- ========== 3 สรุปกรมธรรม์ ========== -->
+<section class="tab printable" id="t3">
+  <div class="card">
+    <div class="sheet-head"><div><div class="who" id="s-who"></div><div class="note" id="s-whosub"></div></div><div class="note" id="s-agent" style="text-align:right"></div></div>
+    <div class="kpis" id="s-kpis"></div>
+  </div>
+  <div class="card"><h2>รายการกรมธรรม์</h2><div class="tbl-wrap"><table id="s-pols"></table></div></div>
+  <div class="card"><h2>ความคุ้มครองสุขภาพ โรคร้ายแรง และอุบัติเหตุ</h2><div class="tbl-wrap"><table id="s-health"></table></div></div>
+  <div class="card"><h2>ทุนคุ้มครองชีวิต เงินคืน และเบี้ย ตามอายุ</h2><div id="s-chart"></div>
+    <details><summary>ตารางรายปี (แยกตามกรมธรรม์)</summary><div class="tbl-wrap"><table id="s-year"></table></div></details></div>
+  <div class="card" id="s-claimsCard"><h2>ประวัติการเคลม</h2><div class="tbl-wrap"><table id="s-claims"></table></div></div>
+</section>
+
+<!-- ========== 4 วิเคราะห์ ========== -->
+<section class="tab printable" id="t4">
+  <div class="card"><h2>ภาพรวมช่องว่างความคุ้มครอง</h2><div id="gaps"></div>
+    <p class="note">เขียว = มีครบตามเป้า · ส้ม = มีครึ่งหนึ่งขึ้นไป · แดง = มีน้อยกว่าครึ่ง · เป้าหมายแต่ละข้อปรับได้ด้านล่าง</p></div>
+  <div class="card"><h2>สิทธิลดหย่อนภาษีจากเบี้ยประกัน</h2><div id="taxBox"></div></div>
+  <div class="card"><h2>ค่ารักษาในอนาคต (เงินเฟ้อค่ารักษาพยาบาล)</h2>
+    <div class="grid" id="f-future"></div>
+    <div class="kpis" id="futureOut"></div>
+    <p class="note">สูตรเดียวกับไฟล์ "กลุ่มผู้มุ่งหวังสุขภาพ": ค่ารักษาวันนี้ × (1 + เงินเฟ้อ)<sup>จำนวนปี</sup> · เงินเฟ้อค่ารักษาไทย 10.1% (2565), 11.4% (2566), 11.1% (2567), 11.3% (2568), คาด 14.8% (2569)</p></div>
+  <div class="card"><h2>ข้อมูลประกอบการคุยกับลูกค้า (จากไฟล์เคลมสินไหม)</h2><div class="insight" id="insight"></div></div>
+  <div class="card no-print"><h2>เป้าหมายที่ใช้วิเคราะห์ <span class="guess">สมมติฐาน</span></h2><div class="grid" id="f-target"></div>
+    <p class="note">ค่าตั้งต้นอ้างอิงจากไฟล์เคลมสินไหม (มะเร็ง 500,000–2,000,000++ บาท, ผู้ป่วยใน 15,000–30,000 บาท/คืน) ทีมยังไม่ได้กำหนดมาตรฐาน หัวหน้าทีมแก้ค่าตั้งต้นได้</p></div>
+</section>
+
+<!-- ========== 5 เกษียณ ========== -->
+<section class="tab printable" id="t5">
+  <div class="card"><h2>ระยะเวลา</h2><div class="grid" id="f-rtime"></div></div>
+  <div class="card"><h2>แหล่งที่มารายได้ ณ วันเกษียณ</h2>
+    <h3>1. เงินชดเชยนายจ้าง (พ.ร.บ.คุ้มครองแรงงาน)</h3><div class="grid" id="f-sev"></div>
+    <h3>2. กองทุนสำรองเลี้ยงชีพ (PVD)</h3><div class="grid" id="f-pvd"></div>
+    <h3>3. ประกันสังคม (บำนาญชราภาพ)</h3><div class="grid" id="f-ss"></div>
+    <h3>4. กองทุนลดหย่อนภาษีและเงินลงทุน</h3><div class="grid" id="f-fund"></div>
+    <h3>5. เบี้ยยังชีพผู้สูงอายุ</h3><p class="note">คำนวณอัตโนมัติ: อายุ 60–69 = 600, 70–79 = 700, 80–89 = 800, 90 ขึ้นไป = 1,000 บาท/เดือน</p>
+    <h3>6. เงินคืนและบำนาญจากประกันชีวิต</h3><p class="note">ดึงจากแท็บกรมธรรม์อัตโนมัติ</p>
+    <h3>7. เงินก้อนหลังเกษียณ และการนำไปลงทุน</h3><div class="grid" id="f-lump"></div>
+    <h3>8. ทรัพย์สินอื่น (ไม่นำมาคำนวณ)</h3><div class="grid" id="f-asset"></div>
+  </div>
+  <div class="card"><h2>ค่าใช้จ่ายหลังเกษียณ (ต่อปี)</h2><div class="grid" id="f-rexp"></div></div>
+  <div class="card"><h2>สรุปแผนเกษียณ</h2><div class="kpis" id="r-kpis"></div><div id="r-chart"></div></div>
+  <div class="card"><h2>ประมาณการกระแสเงินสดรายปี</h2><div class="tbl-wrap"><table id="r-table"></table></div></div>
+</section>
+</main>
+<footer>MONEY ARCHITECTURE · เครื่องมือสรุปกรมธรรม์ (ร่าง v0.1) · ตัวเลขเป็นการประมาณการเพื่อวางแผน ไม่ใช่ข้อเสนอขายหรือเงื่อนไขกรมธรรม์</footer>
+
+<script>
+/* ---------------- โครงสร้างข้อมูล ---------------- */
+const POL_TYPES = {
+  life:   "ตลอดชีพ / ชั่วระยะ",
+  endow:  "สะสมทรัพย์ / ออมทรัพย์",
+  annuity:"บำนาญ",
+  ul:     "ยูนิตลิงค์ / Universal Life",
+  health: "สุขภาพ (แยกฉบับ)",
+  ci:     "โรคร้ายแรง (แยกฉบับ)",
+  pa:     "อุบัติเหตุ (PA)",
+  group:  "ประกันกลุ่ม / สวัสดิการบริษัท"
+};
+const LIFE_TYPES = ["life","endow","annuity","ul","group"];
+function blankCase(){
+  return {
+    v:1,
+    client:{name:"",nick:"",dob:"",age:"",gender:"M",phone:"",job:"",marital:"โสด",agent:"",agentCode:"",meetDate:new Date().toISOString().slice(0,10),
+      income:"",famExp:"",kids:0,youngKid:"",parents:0,debt:"",liquid:"",edu:"",supportYears:10,taxRate:0,
+      wSS:"มี",wCivil:"ไม่มี",wGroupIPD:"",wGroupRoom:"",wGroupLife:"",wGroupOPD:"",
+      healthNote:"",concern:"",goals:"",
+      ff:["","","","","","","",""]},
+    policies:[],
+    claims:[],
+    target:{room:4000,ipd:1000000,ciMin:1000000,ciX:3,paX:5,paMed:30000,hbOn:"ใช่",medInf:11.3,futYears:20,futCost:1000000},
+    retire:{retireAge:60,lifeExp:85,expInf:2,
+      lastSalary:"",workYears:"",
+      pvdBal:"",salaryYear:"",pvdEmp:5,pvdEr:5,pvdRet:5,salGrow:3,
+      ssMonth:"",ssYears:"",
+      rmf:"",ssf:"",esg:"",fundOther:"",
+      invest:"",investRet:4,otherIncome:"",
+      home:"",car:"",land:"",
+      eParents:"",eKids:"",eDebt:"",eFamily:"",ePersonal:"",eTravel:"",eHealthPrem:"",eOPD:"",eOther:""}
+  };
+}
+function blankPolicy(){
+  return {company:"",plan:"",no:"",type:"life",status:"มีผล",startAge:"",sa:"",prem:"",riderPrem:"",payTo:"",coverTo:"",
+    cbAmt:"",cbFrom:"",cbTo:"",matAmt:"",matAge:"",
+    room:"",ipdYear:"",ipdTime:"",ded:"",copay:"",opd:"",ci:"",ciEarly:"",add:"",paMed:"",hb:"",wp:"ไม่มี",benef:"",note:""};
+}
+let S = blankCase();
+
+/* ---------------- ฟอร์ม ---------------- */
+const F = {
+  person:[["client.name","ชื่อ-นามสกุล"],["client.nick","ชื่อเล่น"],["client.dob","วันเกิด","date"],["client.age","อายุ (ปี)","num"],
+    ["client.gender","เพศ","sel",{M:"ชาย",F:"หญิง"}],["client.marital","สถานภาพ","sel",["โสด","สมรส","หย่า/หม้าย"]],
+    ["client.phone","โทร"],["client.job","อาชีพ/ตำแหน่ง"],["client.agent","ตัวแทนผู้ดูแล"],["client.agentCode","รหัสตัวแทน"],["client.meetDate","วันที่เก็บข้อมูล","date"]],
+  money:[["client.income","รายได้ต่อปี (บาท)","num"],["client.famExp","ค่าใช้จ่ายครอบครัวต่อปี","num"],["client.kids","จำนวนบุตร","num"],
+    ["client.youngKid","อายุบุตรคนเล็ก","num"],["client.parents","พ่อแม่ที่ต้องดูแล (คน)","num"],["client.debt","หนี้สินคงค้าง (บ้าน รถ ฯลฯ)","num"],
+    ["client.edu","ทุนการศึกษาบุตรที่ต้องเตรียม","num"],["client.liquid","เงินออม/สินทรัพย์สภาพคล่อง","num"],
+    ["client.supportYears","จำนวนปีที่ต้องดูแลครอบครัว","num"],
+    ["client.taxRate","ฐานภาษีสูงสุด (%)","sel",{0:"ไม่เสียภาษี",5:"5%",10:"10%",15:"15%",20:"20%",25:"25%",30:"30%",35:"35%"}]],
+  welfare:[["client.wSS","ประกันสังคม","sel",["มี","ไม่มี"]],["client.wCivil","สวัสดิการข้าราชการ","sel",["ไม่มี","มี (ตนเอง)","มี (สิทธิครอบครัว)"]],
+    ["client.wGroupIPD","ประกันกลุ่ม ค่ารักษา IPD/ครั้ง","num"],["client.wGroupRoom","ประกันกลุ่ม ค่าห้อง/วัน","num"],
+    ["client.wGroupOPD","ประกันกลุ่ม OPD/ครั้ง","num"],["client.wGroupLife","ประกันกลุ่ม ทุนชีวิต","num"]],
+  health:[["client.healthNote","ผลตรวจสุขภาพ / โรคประจำตัว / ประวัติการรักษา","area"],["client.concern","โรคหรือเรื่องที่กังวล (ญาติป่วยด้วยโรคอะไร)","area"],["client.goals","เป้าหมายการเงินอื่น","area"]],
+  target:[["target.room","ค่าห้องที่ควรมี (บาท/วัน)","num"],["target.ipd","ค่ารักษาที่ควรมี (บาท/ปี)","num"],
+    ["target.ciMin","ทุนโรคร้ายแรงขั้นต่ำ","num"],["target.ciX","โรคร้ายแรง = รายได้กี่ปี","num"],
+    ["target.paX","อุบัติเหตุเสียชีวิต = รายได้กี่ปี","num"],["target.paMed","ค่ารักษาอุบัติเหตุ/ครั้ง","num"],
+    ["target.hbOn","ชดเชยรายวัน = รายได้ต่อวัน","sel",["ใช่","ไม่วิเคราะห์"]]],
+  future:[["target.futCost","ค่ารักษาวันนี้ (บาท)","num"],["target.medInf","เงินเฟ้อค่ารักษา (%/ปี)","num"],["target.futYears","อีกกี่ปีข้างหน้า","num"]],
+  rtime:[["retire.retireAge","อายุเกษียณ","num"],["retire.lifeExp","อายุขัยที่วางแผน","num"],["retire.expInf","เงินเฟ้อค่าใช้จ่าย (%/ปี)","num"]],
+  sev:[["retire.lastSalary","เงินเดือนสุดท้าย (คาดการณ์)","num"],["retire.workYears","อายุงาน ณ วันเกษียณ (ปี)","num"],["=sevDays","จำนวนวันชดเชย"],["=sevAmt","เงินชดเชย"]],
+  pvd:[["retire.pvdBal","ยอด PVD ปัจจุบัน","num"],["retire.salaryYear","เงินเดือนต่อปี","num"],["retire.pvdEmp","เงินสะสม (%)","num"],["retire.pvdEr","เงินสมทบ (%)","num"],
+    ["retire.pvdRet","ผลตอบแทนกองทุน (%)","num"],["retire.salGrow","อัตราเพิ่มเงินเดือน (%)","num"],["=pvdOld","PVD เดิม ณ วันเกษียณ"],["=pvdNew","PVD ใหม่ ณ วันเกษียณ"]],
+  ss:[["retire.ssYears","จ่ายเงินสมทบมาแล้ว/จะครบ (ปี)","num"],["retire.ssMonth","บำนาญชราภาพต่อเดือน","num"],["=ssHint","ประมาณการตามสูตร (ฐาน 15,000)"]],
+  fund:[["retire.rmf","RMF","num"],["retire.ssf","SSF","num"],["retire.esg","Thai ESG","num"],["retire.fundOther","กองทุนรวม/เงินลงทุนอื่น","num"]],
+  lump:[["=lumpTot","รวมเงินก้อน ณ วันเกษียณ"],["retire.invest","นำไปลงทุนเพื่อรับผลตอบแทน","num"],["retire.investRet","ผลตอบแทนคาดการณ์ (%)","num"],["=investInc","ผลตอบแทนต่อปี"],["=lumpLeft","คงเหลือสภาพคล่อง"],["retire.otherIncome","รายได้อื่นหลังเกษียณ/ปี (ค่าเช่า ปันผล)","num"]],
+  asset:[["retire.home","บ้าน","num"],["retire.car","รถ","num"],["retire.land","ที่ดิน","num"]],
+  rexp:[["retire.eParents","ค่าใช้จ่ายพ่อแม่","num"],["retire.eKids","ค่าใช้จ่ายลูก","num"],["retire.eDebt","ภาระหนี้สิน","num"],["retire.eFamily","ค่าใช้จ่ายครอบครัว","num"],
+    ["retire.ePersonal","ค่าใช้จ่ายส่วนตัว","num"],["retire.eTravel","ท่องเที่ยว","num"],["retire.eHealthPrem","เบี้ยประกันสุขภาพ (นอกเหนือกรมธรรม์ในแท็บ 2)","num"],["retire.eOPD","ค่ารักษา OPD","num"],["retire.eOther","อื่นๆ","num"],["=expTot","รวมต่อปี / เฉลี่ยต่อเดือน"]]
+};
+const FF_Q = ["1. ผลตรวจสุขภาพที่ผ่านมาเป็นอย่างไรบ้าง","2. ญาติพี่น้องหรือคนใกล้ตัวป่วยด้วยโรคอะไร ค่ารักษาเท่าไหร่","3. กังวลเรื่องการเจ็บป่วยในอนาคตไหม เตรียมค่ารักษาไว้อย่างไร",
+  "4. เป้าหมายทางการเงินอื่นที่สำคัญ","5. สวัสดิการที่มีอยู่ เคยใช้ไหม ครอบคลุมไหม รู้สึกอย่างไร","6. สนใจแผนสุขภาพที่มีส่วนลด 45% ไหม",
+  "7. ใช้บัตรเครดิตธนาคารไหน ตั้งงบเบี้ยไว้เท่าไหร่ (รายเดือน/3/6 เดือน/ปี)","8. แนะนำเพื่อนหรือญาติที่กังวลเหมือนกัน 2–3 ท่าน"];
+
+const get=(p)=>p.split(".").reduce((o,k)=>o==null?o:o[k],S);
+const set=(p,v)=>{const ks=p.split(".");let o=S;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=v;};
+const num=(v)=>{const x=parseFloat(String(v??"").replace(/,/g,""));return isFinite(x)?x:0;};
+const fmt=(v,d=0)=>(isFinite(v)?v:0).toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function fieldHTML(f){
+  const [k,lab,type,opt]=f;
+  if(k.startsWith("=")) return `<div><label>${lab}</label><div class="calc" id="c-${k.slice(1)}">-</div></div>`;
+  const v=get(k)??"";
+  let inp;
+  if(type==="sel"){
+    const ent=Array.isArray(opt)?opt.map(o=>[o,o]):Object.entries(opt);
+    inp=`<select data-k="${k}">${ent.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?" selected":""}>${esc(b)}</option>`).join("")}</select>`;
+  } else if(type==="area") inp=`<textarea data-k="${k}">${esc(v)}</textarea>`;
+  else if(type==="date") inp=`<input type="date" data-k="${k}" value="${esc(v)}">`;
+  else if(type==="num") inp=`<input inputmode="decimal" data-k="${k}" data-num="1" value="${esc(v===""?"":fmt(num(v),num(v)%1?2:0))}">`;
+  else inp=`<input data-k="${k}" value="${esc(v)}">`;
+  return `<div><label>${lab}</label>${inp}</div>`;
+}
+function renderForms(){
+  for(const [id,list] of Object.entries(F)){const el=document.getElementById("f-"+id); if(el) el.innerHTML=list.map(fieldHTML).join("");}
+  document.getElementById("f-ff").innerHTML=FF_Q.map((q,i)=>`<div><label>${q}</label><textarea data-k="client.ff.${i}">${esc(S.client.ff[i])}</textarea></div>`).join("");
+  renderPolicies(); renderClaims();
+}
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.dataset.k){
+    let v=t.value; if(t.dataset.num) v=v.replace(/,/g,"");
+    set(t.dataset.k,v);
+    if(t.dataset.k==="client.dob"&&v){const d=new Date(v),n=new Date();let a=n.getFullYear()-d.getFullYear();if(n<new Date(n.getFullYear(),d.getMonth(),d.getDate()))a--;S.client.age=a;const ai=document.querySelector('[data-k="client.age"]');if(ai)ai.value=a;}
+  }
+  if(t.dataset.p){const [i,k]=t.dataset.p.split(":");S.policies[i][k]=t.dataset.num?t.value.replace(/,/g,""):t.value;
+    if(k==="type"||k==="company"||k==="plan") renderPolicies();}
+  if(t.dataset.c){const [i,k]=t.dataset.c.split(":");S.claims[i][k]=t.dataset.num?t.value.replace(/,/g,""):t.value;}
+  recalc();
+});
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.num&&t.value!==""){const n=num(t.value);t.value=fmt(n,n%1?2:0);}});
+document.addEventListener("focusin",e=>{const t=e.target;if(t.dataset.num)t.value=t.value.replace(/,/g,"");});
+
+/* ---------------- กรมธรรม์ ---------------- */
+// ช่องที่แสดงตามประเภท
+const PF = {
+  base:[["company","บริษัท"],["plan","ชื่อแบบประกัน"],["no","เลขกรมธรรม์"],["type","ประเภท","sel",POL_TYPES],["status","สถานะ","sel",["มีผล","ขาดอายุ","ใช้เงินสำเร็จ","ขยายเวลา"]],
+    ["startAge","อายุตอนทำ","num"],["prem","เบี้ยหลัก/ปี","num"],["riderPrem","เบี้ยสัญญาเพิ่มเติม/ปี","num"],["payTo","ชำระเบี้ยถึงอายุ","num"],["coverTo","คุ้มครองถึงอายุ","num"]],
+  life:[["sa","ทุนประกันชีวิต","num"],["benef","ผู้รับประโยชน์"],["wp","ยกเว้นเบี้ย (WP)","sel",["ไม่มี","มี"]]],
+  cash:[["cbAmt","เงินคืน/บำนาญต่อปี","num"],["cbFrom","รับตั้งแต่อายุ","num"],["cbTo","ถึงอายุ","num"],["matAmt","เงินครบสัญญา","num"],["matAge","ครบสัญญาที่อายุ","num"]],
+  health:[["room","ค่าห้อง/วัน","num"],["ipdYear","วงเงินค่ารักษา/ปี","num"],["ipdTime","วงเงินต่อครั้ง (ถ้ามี)","num"],["ded","ความรับผิดส่วนแรก","num"],["copay","Copayment (%)","num"],["opd","OPD/ครั้ง","num"]],
+  ci:[["ci","ทุนโรคร้ายแรง","num"],["ciEarly","ระยะเริ่มต้น (ถ้ามี)","num"]],
+  pa:[["add","อุบัติเหตุ เสียชีวิต/ทุพพลภาพ","num"],["paMed","ค่ารักษาอุบัติเหตุ/ครั้ง","num"]],
+  hb:[["hb","ชดเชยรายวัน (HB)/วัน","num"]],
+  other:[["note","หมายเหตุ (ข้อยกเว้น ระยะรอคอย ฯลฯ)","area"]]
+};
+const OPEN = {life:["life","cash"],endow:["life","cash"],annuity:["life","cash"],ul:["life","cash"],health:["health","hb"],ci:["ci"],pa:["pa"],group:["life","health","pa"]};
+const SEC_NAME = {life:"ชีวิต",cash:"เงินคืน / บำนาญ / ครบสัญญา",health:"สุขภาพ (สัญญาหลักหรือสัญญาเพิ่มเติม)",ci:"โรคร้ายแรง",pa:"อุบัติเหตุ",hb:"ชดเชยรายได้",other:"หมายเหตุ"};
+function pField(i,f){
+  const [k,lab,type,opt]=f, p=S.policies[i], v=p[k]??"";
+  let inp;
+  if(type==="sel"){const ent=Array.isArray(opt)?opt.map(o=>[o,o]):Object.entries(opt);
+    inp=`<select data-p="${i}:${k}">${ent.map(([a,b])=>`<option value="${esc(a)}"${String(v)===String(a)?" selected":""}>${esc(b)}</option>`).join("")}</select>`;}
+  else if(type==="area") inp=`<textarea data-p="${i}:${k}">${esc(v)}</textarea>`;
+  else if(type==="num") inp=`<input inputmode="decimal" data-num="1" data-p="${i}:${k}" value="${v===""?"":fmt(num(v),num(v)%1?2:0)}">`;
+  else inp=`<input data-p="${i}:${k}" value="${esc(v)}">`;
+  return `<div><label>${lab}</label>${inp}</div>`;
+}
+function hasData(p,sec){return PF[sec].some(([k])=>p[k]!==""&&p[k]!=null&&k!=="wp"&&k!=="benef");}
+function renderPolicies(){
+  const el=document.getElementById("polList");
+  if(!S.policies.length){el.innerHTML=`<p class="note">ยังไม่มีกรมธรรม์ กด "+ เพิ่มกรมธรรม์"</p>`;return;}
+  el.innerHTML=S.policies.map((p,i)=>{
+    const open=OPEN[p.type]||[];
+    const secs=["life","cash","health","ci","pa","hb","other"].map(sec=>{
+      const body=`<div class="grid">${PF[sec].map(f=>pField(i,f)).join("")}</div>`;
+      if(open.includes(sec)) return `<h3>${SEC_NAME[sec]}</h3>${body}`;
+      return `<details${hasData(p,sec)?" open":""}><summary>+ ${SEC_NAME[sec]}</summary>${body}</details>`;
+    }).join("");
+    return `<div class="pol"><div class="pol-head"><b>ฉบับที่ ${i+1} · ${esc(p.company||"-")} ${esc(p.plan)}</b>
+      <span><button class="b-ghost" onclick="dupPolicy(${i})">คัดลอก</button> <button class="b-del" onclick="delPolicy(${i})">ลบ</button></span></div>
+      <div class="grid">${PF.base.map(f=>pField(i,f)).join("")}</div>${secs}</div>`;
+  }).join("");
+}
+function addPolicy(){S.policies.push(blankPolicy());renderPolicies();recalc();}
+function dupPolicy(i){S.policies.splice(i+1,0,JSON.parse(JSON.stringify(S.policies[i])));renderPolicies();recalc();}
+function delPolicy(i){S.policies.splice(i,1);renderPolicies();recalc();}
+function renderClaims(){
+  const cols=[["date","date"],["cause",""],["hosp",""],["cost","num"],["paid","num"],["self","num"],["pol",""]];
+  document.getElementById("claimRows").innerHTML=S.claims.map((c,i)=>`<tr>${cols.map(([k,t])=>`<td><input ${t==="date"?'type="date"':""} ${t==="num"?'inputmode="decimal" data-num="1"':""} data-c="${i}:${k}" value="${esc(t==="num"&&c[k]!==""?fmt(num(c[k])):c[k])}" style="min-width:${t==="num"?100:130}px"></td>`).join("")}<td><button class="b-del" onclick="S.claims.splice(${i},1);renderClaims();recalc()">ลบ</button></td></tr>`).join("")
+   ||`<tr><td colspan="8" class="c note">ยังไม่มีประวัติการเคลม</td></tr>`;
+}
+function addClaim(){S.claims.push({date:"",cause:"",hosp:"",cost:"",paid:"",self:"",pol:""});renderClaims();}
+
+/* ---------------- การคำนวณ ---------------- */
+const age=()=>num(S.client.age);
+const activePols=()=>S.policies.filter(p=>p.status!=="ขาดอายุ");
+function covers(p,a){const s=num(p.startAge)||0,t=num(p.coverTo)||999;return a>=s&&a<=t;}
+function premAt(p,a){ if(p.status!=="มีผล")return 0; const s=num(p.startAge)||0,t=num(p.payTo)||num(p.coverTo)||999; return a>=s&&a<t?num(p.prem)+num(p.riderPrem):0;}
+function cashAt(p,a){ let x=0; const f=num(p.cbFrom),t=num(p.cbTo)||f; if(num(p.cbAmt)&&f&&a>=f&&a<=t)x+=num(p.cbAmt); if(num(p.matAmt)&&num(p.matAge)===a)x+=num(p.matAmt); return x;}
+function lifeAt(p,a){ if(!LIFE_TYPES.includes(p.type))return 0; if(!covers(p,a))return 0; if(num(p.matAge)&&a>num(p.matAge))return 0; return num(p.sa);}
+function sumNow(k,a=age()){return activePols().filter(p=>covers(p,a)).reduce((s,p)=>s+num(p[k]),0);}
+function sevDays(y){ if(y>=20)return 400; if(y>=10)return 300; if(y>=6)return 240; if(y>=3)return 180; if(y>=1)return 90; if(y>=120/365)return 30; return 0;}
+function allowance(a){return a>=90?1000:a>=80?800:a>=70?700:a>=60?600:0;}
+
+function retireCalc(){
+  const R=S.retire, a0=age(), ra=num(R.retireAge)||60, n=Math.max(0,ra-a0);
+  const sd=sevDays(num(R.workYears)), sev=num(R.lastSalary)/30*sd;
+  const r=num(R.pvdRet)/100, g=num(R.salGrow)/100, c=num(R.salaryYear)*(num(R.pvdEmp)+num(R.pvdEr))/100;
+  const pvdOld=num(R.pvdBal)*Math.pow(1+r,n);
+  let pvdNew=0; for(let k=0;k<n;k++) pvdNew+=c*Math.pow(1+g,k)*Math.pow(1+r,n-k); // ตรงกับ template 2 (680,380.65)
+  const funds=num(R.rmf)+num(R.ssf)+num(R.esg)+num(R.fundOther);
+  const lump=sev+pvdOld+pvdNew+funds;
+  const investInc=num(R.invest)*num(R.investRet)/100;
+  const ssYears=num(R.ssYears), ssHint=ssYears>=15?15000*(0.20+0.015*(ssYears-15)):0;
+  const expBase=["eParents","eKids","eDebt","eFamily","ePersonal","eTravel","eHealthPrem","eOPD","eOther"].reduce((s,k)=>s+num(R[k]),0);
+  const life=num(R.lifeExp)||85, inf=num(R.expInf)/100;
+  const rows=[]; const yr=new Date().getFullYear()+543;
+  let bal=lump-num(R.invest), short=0, firstShort=null;
+  for(let a=a0;a<=Math.max(life,a0);a++){
+    const after=a>=ra;
+    const ss=after?num(R.ssMonth)*12:0, al=allowance(a)*12, inv=after?investInc:0, oth=after?num(R.otherIncome):0;
+    const ins=activePols().reduce((s,p)=>s+cashAt(p,a),0);
+    const inc=ss+al+inv+oth, tin=inc+ins;
+    const exp=after?expBase*Math.pow(1+inf,a-ra):0;
+    const prem=activePols().reduce((s,p)=>s+premAt(p,a),0);
+    const tout=exp+prem, diff=tin-tout;
+    if(after){bal+=diff; if(diff<0){short+=-diff;} if(bal<0&&firstShort==null)firstShort=a;}
+    const cov=activePols().reduce((s,p)=>s+lifeAt(p,a),0);
+    rows.push({be:yr+(a-a0),y:a-a0+1,a,ss,al,inv,oth,inc,ins,tin,exp,prem,tout,diff,bal:after?bal:null,cov,after});
+  }
+  const atRet=rows.find(x=>x.a===ra)||{};
+  return {sd,sev,pvdOld,pvdNew,funds,lump,investInc,ssHint,expBase,rows,short,firstShort,ra,life,atRet,lumpLeft:lump-num(R.invest)};
+}
+
+function analysis(){
+  const C=S.client,T=S.target,a=age(),inc=num(C.income);
+  const lifeHave=activePols().reduce((s,p)=>s+lifeAt(p,a),0)+num(C.wGroupLife);
+  const lifeNeed=Math.max(0,num(C.debt)+num(C.famExp)*num(C.supportYears)+num(C.edu)-num(C.liquid));
+  const ipdHave=sumNow("ipdYear")+num(C.wGroupIPD);
+  const roomHave=sumNow("room")+num(C.wGroupRoom);
+  const ciHave=sumNow("ci"), ciNeed=Math.max(num(T.ciMin),inc*num(T.ciX));
+  const paHave=sumNow("add"), paNeed=inc*num(T.paX);
+  const paMedHave=sumNow("paMed"), hbHave=sumNow("hb"), hbNeed=inc/365;
+  const ded=activePols().filter(p=>covers(p,a)&&num(p.ipdYear)).reduce((m,p)=>Math.max(m,num(p.ded)),0);
+  const cop=activePols().filter(p=>covers(p,a)&&num(p.ipdYear)).reduce((m,p)=>Math.max(m,num(p.copay)),0);
+  const r=retireCalc();
+  const retIncM=r.atRet.inc?(r.atRet.inc+r.atRet.ins)/12:0, retExpM=r.expBase/12;
+  const g=[
+    {k:"ชีวิต",sub:"ดูแลครอบครัวและหนี้สิน",have:lifeHave,need:lifeNeed,det:`หนี้ ${fmt(num(C.debt))} + ค่าใช้จ่ายครอบครัว ${fmt(num(C.famExp))} × ${fmt(num(C.supportYears))} ปี + ทุนการศึกษา ${fmt(num(C.edu))} − เงินออม ${fmt(num(C.liquid))}`},
+    {k:"ค่ารักษาพยาบาล",sub:"วงเงินต่อปี (รวมประกันกลุ่ม)",have:ipdHave,need:num(T.ipd),det:`มะเร็งค่ารักษา 500,000–2,000,000++ บาท · ${ded?"มีความรับผิดส่วนแรก "+fmt(ded)+" บาท · ":""}${cop?"Copayment "+cop+"% · ":""}ประกันกลุ่มหายเมื่อลาออกหรือเกษียณ`},
+    {k:"ค่าห้อง",sub:"บาท/วัน",have:roomHave,need:num(T.room),det:"ผู้ป่วยในโรงพยาบาลเอกชน 15,000–30,000 บาท/คืน (รวมค่ารักษา)"},
+    {k:"โรคร้ายแรง",sub:"เงินก้อนเมื่อตรวจพบ",have:ciHave,need:ciNeed,det:`ใช้ค่าที่มากกว่าระหว่าง ${fmt(num(T.ciMin))} กับรายได้ ${fmt(num(T.ciX))} ปี (${fmt(inc*num(T.ciX))}) · มะเร็งเป็นสาเหตุเคลมโรคร้ายแรง 74–75%`},
+    {k:"อุบัติเหตุ",sub:"เสียชีวิต/ทุพพลภาพ",have:paHave,need:paNeed,det:`รายได้ ${fmt(num(T.paX))} ปี · ค่ารักษาอุบัติเหตุ/ครั้งที่มี ${fmt(paMedHave)} (เป้า ${fmt(num(T.paMed))})`},
+  ];
+  if(T.hbOn==="ใช่"&&inc) g.push({k:"ชดเชยรายได้",sub:"บาท/วัน เมื่อนอนโรงพยาบาล",have:hbHave,need:hbNeed,det:`รายได้ต่อวัน ${fmt(hbNeed)} บาท`});
+  if(r.expBase) g.push({k:"เกษียณ",sub:"รายได้/เดือน ปีแรกที่เกษียณ",have:retIncM,need:retExpM,det:`รวมประกันสังคม เบี้ยยังชีพ ผลตอบแทนลงทุน และเงินคืนจากประกัน · ${r.firstShort!=null?"เงินก้อนหมดที่อายุ "+r.firstShort:"เงินพอถึงอายุ "+r.life}`});
+  return {g,r,lifeHave,ipdHave,roomHave,ciHave,paHave,hbHave,ded};
+}
+function taxCalc(){
+  const C=S.client, a=age(); let life=0,health=0,ann=0;
+  activePols().forEach(p=>{ if(premAt(p,a)===0)return;
+    if(["life","endow","ul"].includes(p.type)){life+=num(p.prem);health+=num(p.riderPrem);}
+    else if(p.type==="annuity"){ann+=num(p.prem);health+=num(p.riderPrem);}
+    else if(p.type==="health"||p.type==="ci"){health+=num(p.prem)+num(p.riderPrem);}
+  });
+  const h=Math.min(health,25000), l=Math.min(life,100000-h);
+  const annCap=Math.min(200000,num(C.income)*0.15), an=Math.min(ann,annCap);
+  const rate=num(C.taxRate)/100;
+  return {life,health,ann,h,l,an,annCap,save:(h+l+an)*rate,rate,roomLife:100000-h-l,roomHealth:25000-h,roomAnn:annCap-an};
+}
+
+/* ---------------- แสดงผล ---------------- */
+function setCalc(id,txt){const e=document.getElementById("c-"+id);if(e)e.textContent=txt;}
+function bar(have,need){const p=need>0?Math.min(100,have/need*100):100;const col=p>=100?"#1f7a4d":p>=50?"#d68a00":"#b3204a";return {p,col};}
+function recalc(){
+  const C=S.client,a=age();
+  const A=analysis(), r=A.r, T=taxCalc();
+  // ช่องคำนวณในแท็บเกษียณ
+  setCalc("sevDays",fmt(r.sd)+" วัน"); setCalc("sevAmt",fmt(r.sev)); setCalc("pvdOld",fmt(r.pvdOld)); setCalc("pvdNew",fmt(r.pvdNew));
+  setCalc("ssHint",r.ssHint?fmt(r.ssHint)+" บาท/เดือน":"ต้องจ่ายสมทบ 15 ปีขึ้นไป");
+  setCalc("lumpTot",fmt(r.lump)); setCalc("investInc",fmt(r.investInc));
+  const ll=document.getElementById("c-lumpLeft"); if(ll){ll.textContent=fmt(r.lumpLeft);ll.className="calc"+(r.lumpLeft<0?" neg":"");}
+  setCalc("expTot",fmt(r.expBase)+" / "+fmt(r.expBase/12));
+
+  // ---- สรุปกรมธรรม์
+  document.getElementById("s-who").textContent=(C.name||"ชื่อลูกค้า")+(C.nick?` (${C.nick})`:"");
+  document.getElementById("s-whosub").textContent=`อายุ ${a||"-"} ปี · ${C.gender==="F"?"หญิง":"ชาย"} · ${C.job||""}`;
+  document.getElementById("s-agent").innerHTML=`ตัวแทน: ${esc(C.agent||"-")} ${C.agentCode?"("+esc(C.agentCode)+")":""}<br>วันที่ ${esc(C.meetDate||"")}`;
+  const premNow=activePols().reduce((s,p)=>s+premAt(p,a),0);
+  const cashTot=activePols().reduce((s,p)=>{let t=0;for(let x=a;x<=110;x++)t+=cashAt(p,x);return s+t;},0);
+  document.getElementById("s-kpis").innerHTML=[
+    ["k-blue","ทุนประกันชีวิตรวม",fmt(A.lifeHave),"รวมประกันกลุ่ม"],["k-rose","เบี้ยรวมต่อปี",fmt(premNow),"ปีนี้"],
+    ["k-green","ค่ารักษาต่อปี",fmt(A.ipdHave),"ค่าห้อง "+fmt(A.roomHave)+"/วัน"],["k-amber","โรคร้ายแรง",fmt(A.ciHave),""],
+    ["k-blue","อุบัติเหตุ",fmt(A.paHave),""],["k-green","เงินคืน/บำนาญรวมที่จะได้",fmt(cashTot),"ตั้งแต่วันนี้"]
+  ].map(([c,t,v,s])=>`<div class="kpi ${c}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  const P=S.policies;
+  document.getElementById("s-pols").innerHTML=`<thead><tr><th>#</th><th class="l">บริษัท / แบบ</th><th class="l">ประเภท</th><th>สถานะ</th><th>ทุนชีวิต</th><th>เบี้ย/ปี</th><th>จ่ายถึงอายุ</th><th>คุ้มครองถึง</th><th class="l">เงินคืน/บำนาญ</th></tr></thead><tbody>`+
+    (P.map((p,i)=>`<tr><td class="c">${i+1}</td><td class="l">${esc(p.company)} ${esc(p.plan)}<br><span class="note">${esc(p.no)}</span></td><td class="l">${POL_TYPES[p.type]}</td><td class="c">${esc(p.status)}</td>
+      <td>${p.sa?fmt(num(p.sa)):"-"}</td><td>${fmt(num(p.prem)+num(p.riderPrem))}</td><td class="c">${p.payTo||"-"}</td><td class="c">${p.coverTo||"-"}</td>
+      <td class="l">${num(p.cbAmt)?fmt(num(p.cbAmt))+"/ปี อายุ "+p.cbFrom+"–"+(p.cbTo||p.cbFrom):""}${num(p.matAmt)?(num(p.cbAmt)?"<br>":"")+"ครบสัญญา "+fmt(num(p.matAmt))+" อายุ "+p.matAge:""}${!num(p.cbAmt)&&!num(p.matAmt)?"-":""}</td></tr>`).join("")||`<tr><td colspan="9" class="c note">ยังไม่มีกรมธรรม์</td></tr>`)+
+    `</tbody><tfoot><tr><td></td><td class="l">รวม (ที่มีผล)</td><td></td><td></td><td>${fmt(activePols().reduce((s,p)=>s+lifeAt(p,a),0))}</td><td>${fmt(premNow)}</td><td colspan="3"></td></tr></tfoot>`;
+  const hp=P.filter(p=>["room","ipdYear","ci","add","hb","opd","paMed"].some(k=>num(p[k])));
+  const grp=num(C.wGroupIPD)||num(C.wGroupRoom)||num(C.wGroupOPD);
+  document.getElementById("s-health").innerHTML=`<thead><tr><th class="l">กรมธรรม์</th><th>ค่าห้อง/วัน</th><th>ค่ารักษา/ปี</th><th>ต่อครั้ง</th><th>ส่วนแรก</th><th>Copay</th><th>OPD</th><th>โรคร้ายแรง</th><th>อุบัติเหตุ</th><th>ค่ารักษา อบ.</th><th>HB/วัน</th></tr></thead><tbody>`+
+    hp.map(p=>`<tr><td class="l">${esc(p.company)} ${esc(p.plan)}</td>${["room","ipdYear","ipdTime","ded","copay","opd","ci","add","paMed","hb"].map(k=>`<td>${num(p[k])?fmt(num(p[k]))+(k==="copay"?"%":""):"-"}</td>`).join("")}</tr>`).join("")+
+    (grp?`<tr><td class="l">ประกันกลุ่ม/สวัสดิการบริษัท</td><td>${fmt(num(C.wGroupRoom))}</td><td>-</td><td>${fmt(num(C.wGroupIPD))}</td><td>-</td><td>-</td><td>${fmt(num(C.wGroupOPD))}</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>`:"")+
+    (!hp.length&&!grp?`<tr><td colspan="11" class="c note">ไม่มีความคุ้มครองสุขภาพ</td></tr>`:"")+
+    `</tbody><tfoot><tr><td class="l">รวม</td><td>${fmt(A.roomHave)}</td><td>${fmt(A.ipdHave)}</td><td></td><td></td><td></td><td></td><td>${fmt(A.ciHave)}</td><td>${fmt(A.paHave)}</td><td>${fmt(sumNow("paMed"))}</td><td>${fmt(A.hbHave)}</td></tr></tfoot>`;
+  // ตารางรายปี (แบบ template 2 แผ่น สรุปกรมธรรม์)
+  const yr=new Date().getFullYear()+543, endA=Math.max(a+1,...P.map(p=>Math.max(num(p.coverTo)>110?0:num(p.coverTo),num(p.cbTo),num(p.matAge))),num(S.retire.lifeExp)||85);
+  const yrs=[];for(let x=a;x<=Math.min(endA,99);x++)yrs.push(x);
+  const ap=activePols();
+  document.getElementById("s-year").innerHTML=`<thead><tr><th>ปี พ.ศ.</th><th>อายุ</th>${ap.map((p,i)=>`<th>${esc(p.company||"ฉบับ "+(i+1))}<br>เงินคืน</th><th>${esc(p.company||"ฉบับ "+(i+1))}<br>ทุน</th>`).join("")}<th>เบี้ยรวม</th><th>เงินคืนรวม</th><th>ทุนคุ้มครองรวม</th></tr></thead><tbody>`+
+    yrs.map(x=>`<tr class="${x===a?"now":x===r.ra?"ret":""}"><td class="c">${yr+x-a}</td><td class="c">${x}</td>${ap.map(p=>`<td>${cashAt(p,x)?fmt(cashAt(p,x)):""}</td><td>${lifeAt(p,x)?fmt(lifeAt(p,x)):""}</td>`).join("")}<td>${fmt(ap.reduce((s,p)=>s+premAt(p,x),0))}</td><td>${fmt(ap.reduce((s,p)=>s+cashAt(p,x),0))}</td><td>${fmt(ap.reduce((s,p)=>s+lifeAt(p,x),0))}</td></tr>`).join("")+`</tbody>`;
+  document.getElementById("s-chart").innerHTML=chart(yrs.map(x=>({a:x,cov:ap.reduce((s,p)=>s+lifeAt(p,x),0),cash:ap.reduce((s,p)=>s+cashAt(p,x),0),prem:ap.reduce((s,p)=>s+premAt(p,x),0)})),r.ra);
+  document.getElementById("s-claimsCard").style.display=S.claims.length?"":"none";
+  document.getElementById("s-claims").innerHTML=`<thead><tr><th>วันที่</th><th class="l">โรค/สาเหตุ</th><th class="l">โรงพยาบาล</th><th>ค่ารักษา</th><th>บริษัทจ่าย</th><th>จ่ายเอง</th><th class="l">กรมธรรม์</th></tr></thead><tbody>`+
+    S.claims.map(c=>`<tr><td class="c">${esc(c.date)}</td><td class="l">${esc(c.cause)}</td><td class="l">${esc(c.hosp)}</td><td>${fmt(num(c.cost))}</td><td>${fmt(num(c.paid))}</td><td class="${num(c.self)?"neg":""}">${fmt(num(c.self))}</td><td class="l">${esc(c.pol)}</td></tr>`).join("")+`</tbody>`;
+
+  // ---- วิเคราะห์
+  document.getElementById("gaps").innerHTML=A.g.map(x=>{const b=bar(x.have,x.need);const gap=x.need-x.have;
+    return `<div class="gap"><div class="name">${x.k}<small>${x.sub}</small></div>
+      <div class="bar"><i style="width:${b.p}%;background:${b.col}33;border-right:3px solid ${b.col}"></i><span>มี ${fmt(x.have)} / ควรมี ${fmt(x.need)}</span></div>
+      <div class="st ${b.p>=100?"ok":b.p>=50?"mid":"bad"}">${gap>0?"ขาด "+fmt(gap):"ครบ"}</div><div class="det">${x.det}</div></div>`;}).join("");
+  document.getElementById("taxBox").innerHTML=`<div class="tbl-wrap"><table><thead><tr><th class="l">หมวด</th><th>เบี้ยที่จ่าย/ปี</th><th>ใช้สิทธิได้</th><th>เพดาน</th><th>สิทธิคงเหลือ</th></tr></thead><tbody>
+    <tr><td class="l">ประกันสุขภาพตนเอง (รวมสัญญาเพิ่มเติมสุขภาพ/โรคร้ายแรง)</td><td>${fmt(T.health)}</td><td>${fmt(T.h)}</td><td>25,000</td><td>${fmt(T.roomHealth)}</td></tr>
+    <tr><td class="l">ประกันชีวิต (สุขภาพ + ชีวิต รวมไม่เกิน 100,000)</td><td>${fmt(T.life)}</td><td>${fmt(T.l)}</td><td>100,000</td><td>${fmt(T.roomLife)}</td></tr>
+    <tr><td class="l">ประกันบำนาญ (15% ของรายได้ ไม่เกิน 200,000)</td><td>${fmt(T.ann)}</td><td>${fmt(T.an)}</td><td>${fmt(T.annCap)}</td><td>${fmt(T.roomAnn)}</td></tr>
+    </tbody><tfoot><tr><td class="l">ประหยัดภาษีโดยประมาณ (ฐาน ${fmt(T.rate*100)}%)</td><td colspan="4">${fmt(T.save)} บาท/ปี</td></tr></tfoot></table></div>
+    <p class="note">ประกันอุบัติเหตุไม่นำมาลดหย่อน · บำนาญรวมกับ PVD, RMF, SSF, กบข. ไม่เกิน 500,000 บาท · ยังไม่รวมเบี้ยประกันสุขภาพพ่อแม่ (15,000)</p>`;
+  const fy=num(S.target.futYears), fi=num(S.target.medInf)/100, fc=num(S.target.futCost);
+  document.getElementById("futureOut").innerHTML=[10,fy,30].filter((v,i,ar)=>ar.indexOf(v)===i).sort((x,y)=>x-y).map(n=>`<div class="kpi ${n===fy?"k-rose":"k-blue"}"><div class="t">อีก ${n} ปี (อายุ ${a?a+n:"-"})</div><div class="v">${fmt(fc*Math.pow(1+fi,n))}</div></div>`).join("");
+
+  // ---- เกษียณ
+  document.getElementById("r-kpis").innerHTML=[
+    ["k-blue","เงินก้อน ณ วันเกษียณ",fmt(r.lump),"ชดเชย + PVD + กองทุน"],
+    ["k-green","รายรับเดือนแรกที่เกษียณ",fmt(r.atRet.tin?r.atRet.tin/12:0),"รวมเงินคืนจากประกัน"],
+    ["k-rose","ค่าใช้จ่ายต่อเดือน",fmt(r.expBase/12),"ณ วันเกษียณ"],
+    [r.firstShort!=null?"k-rose":"k-green","เงินพอใช้ถึงอายุ",r.firstShort!=null?String(r.firstShort-1):("≥ "+r.life),r.firstShort!=null?"ควรเตรียมเพิ่ม":"ตามสมมติฐาน"],
+    ["k-amber","รวมส่วนที่ขาดทุกปี",fmt(r.short),"อายุ "+r.ra+"–"+r.life]
+  ].map(([c,t,v,s])=>`<div class="kpi ${c}"><div class="t">${t}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  document.getElementById("r-table").innerHTML=`<thead><tr><th>ปี พ.ศ.</th><th>ปีที่</th><th>อายุ</th><th>ประกันสังคม</th><th>เบี้ยยังชีพ</th><th>ผลตอบแทนลงทุน</th><th>รายได้อื่น</th><th>เงินคืนจากประกัน</th><th>รวมรายรับ</th><th>รายจ่าย</th><th>ค่าเบี้ยประกัน</th><th>รวมรายจ่าย</th><th>ส่วนต่าง</th><th>เงินก้อนคงเหลือ</th><th>ทุนคุ้มครอง</th></tr></thead><tbody>`+
+    r.rows.map(x=>`<tr class="${x.a===r.ra?"ret":x.a===a?"now":""}"><td class="c">${x.be}</td><td class="c">${x.y}</td><td class="c">${x.a}</td>${[x.ss,x.al,x.inv,x.oth,x.ins,x.tin,x.exp,x.prem,x.tout].map(v=>`<td>${v?fmt(v):""}</td>`).join("")}<td class="${x.diff<0?"neg":"pos"}">${fmt(x.diff)}</td><td class="${x.bal<0?"neg":""}">${x.bal==null?"":fmt(x.bal)}</td><td>${x.cov?fmt(x.cov):""}</td></tr>`).join("")+`</tbody>`;
+  document.getElementById("r-chart").innerHTML=chart2(r.rows,r.ra);
+  autosave();
+}
+
+/* กราฟ SVG: แท่ง = ทุนคุ้มครอง, เส้น = เงินคืน, เส้นประ = เบี้ย */
+function chart(d,ra){
+  if(!d.length)return"";const W=1000,H=280,pl=70,pb=30,pt=30,w=(W-pl-10)/d.length;
+  const mx=Math.max(1,...d.map(x=>x.cov)), mc=Math.max(1,...d.map(x=>Math.max(x.cash,x.prem)));
+  const y=(v)=>H-pb-(v/mx)*(H-pb-pt), y2=(v)=>H-pb-(v/mc)*(H-pb-pt);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${pl}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#edf0f4"/><text x="${pl-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#5f6b7d">${fmt(v/1e6,1)}ล.</text>`;}
+  d.forEach((x,i)=>{s+=`<rect x="${pl+i*w+1}" y="${y(x.cov)}" width="${Math.max(1,w-2)}" height="${H-pb-y(x.cov)}" fill="${x.a===ra?"#b3204a":"#1f4870"}" opacity=".75"/>`;
+    if(i%5===0)s+=`<text x="${pl+i*w+w/2}" y="${H-10}" font-size="11" text-anchor="middle" fill="#5f6b7d">${x.a}</text>`;});
+  const line=(k,c,dash)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':""} points="${d.map((x,i)=>`${pl+i*w+w/2},${y2(x[k])}`).join(" ")}"/>`;
+  s+=line("cash","#1f7a4d")+line("prem","#a86500",1);
+  s+=`<g font-size="12"><rect x="${pl+10}" y="4" width="12" height="10" fill="#1f4870" opacity=".75"/><text x="${pl+26}" y="13">ทุนคุ้มครองชีวิต (แกนซ้าย)</text>
+    <line x1="${pl+220}" x2="${pl+240}" y1="9" y2="9" stroke="#1f7a4d" stroke-width="2.5"/><text x="${pl+244}" y="13">เงินคืน/บำนาญต่อปี</text>
+    <line x1="${pl+390}" x2="${pl+410}" y1="9" y2="9" stroke="#a86500" stroke-width="2.5" stroke-dasharray="5 4"/><text x="${pl+414}" y="13">เบี้ยต่อปี · แท่งสีแดง = อายุเกษียณ</text></g></svg>`;
+  return s;
+}
+function chart2(rows,ra){
+  const d=rows.filter(x=>x.after);if(!d.length)return"";const W=1000,H=260,pl=70,pb=30,pt=30,w=(W-pl-10)/d.length;
+  const mx=Math.max(1,...d.map(x=>Math.max(x.tin,x.tout))), bmx=Math.max(1,...d.map(x=>Math.abs(x.bal)));
+  const y=(v)=>H-pb-(v/mx)*(H-pb-pt);
+  let s=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">`;
+  for(let i=0;i<=4;i++){const v=mx*i/4;s+=`<line x1="${pl}" x2="${W-10}" y1="${y(v)}" y2="${y(v)}" stroke="#edf0f4"/><text x="${pl-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#5f6b7d">${fmt(v/1000)}k</text>`;}
+  d.forEach((x,i)=>{s+=`<rect x="${pl+i*w+2}" y="${y(x.tin)}" width="${Math.max(1,w/2-2)}" height="${H-pb-y(x.tin)}" fill="#1f7a4d" opacity=".7"/><rect x="${pl+i*w+w/2}" y="${y(x.tout)}" width="${Math.max(1,w/2-2)}" height="${H-pb-y(x.tout)}" fill="#b3204a" opacity=".7"/>`;
+    if(i%5===0)s+=`<text x="${pl+i*w+w/2}" y="${H-10}" font-size="11" text-anchor="middle" fill="#5f6b7d">${x.a}</text>`;});
+  s+=`<g font-size="12"><rect x="${pl+10}" y="4" width="12" height="10" fill="#1f7a4d" opacity=".7"/><text x="${pl+26}" y="13">รายรับต่อปี</text><rect x="${pl+120}" y="4" width="12" height="10" fill="#b3204a" opacity=".7"/><text x="${pl+136}" y="13">รายจ่ายต่อปี (รวมเบี้ย)</text></g></svg>`;
+  return s;
+}
+function renderInsight(){
+  document.getElementById("insight").innerHTML=`
+  <div class="box"><b>สาเหตุการเสียชีวิตที่บริษัทจ่ายสินไหม (ปี 2563)</b><br>มะเร็ง 26.0% · ระบบไหลเวียนโลหิต 16.3% · ปอดและทางเดินหายใจ 10.8% · หัวใจ 10.1% · เบาหวาน 5.1% · ติดเชื้อ 4.4% · ระบบประสาท สมอง อัมพาต 4.3% · ไต 4.1% · ตับ 4.1% · อุบัติเหตุรวม 7.1%<br><span class="note">โรครวม 92.9% อุบัติเหตุ 7.1% → ความเสี่ยงหลักคือการเจ็บป่วย ไม่ใช่อุบัติเหตุ</span></div>
+  <div class="box"><b>สัดส่วนการเคลมโรคร้ายแรง</b><br>มะเร็ง 74–75% (500,000–2,000,000++ บาท) · หัวใจ/หลอดเลือด 8–10% (300,000–800,000) · โรคทั่วไป 44% ของจำนวนเคส (15,000–50,000) · อุบัติเหตุ/ไต/ตับ 11–13%<br><span class="note">มะเร็งที่เคลมบ่อย: เต้านม ปอด ลำไส้ใหญ่ · ผู้เสียชีวิตจากมะเร็งอายุ 30–40 ปี เพิ่มขึ้น 27% (2567)</span></div>
+  <div class="box"><b>ตัวอย่างค่ารักษาจริง</b><br>มะเร็งลำไส้ บำรุงราษฎร์ 5 วัน 970,000 · ฉายแสง 25 ครั้ง 800,000 · คีโม 180,000/ครั้ง × 8 · ผ่าตัดกระดูกสันหลัง 670,000 (เวชธานี) · ไส้ติ่ง 300,000 (เกษมราษฎร์) · บายพาสหัวใจ 680,000–850,000 · ฟอกไต 360,000/ปี</div>
+  <div class="box"><b>แนวโน้มปี 2569</b><br>เงินเฟ้อค่ารักษา 11–15%/ปี ขณะที่เงินเดือนขึ้น 4.5–4.9% และเงินเฟ้อทั่วไป 1.2% · หลายบริษัทเริ่มใช้ Copayment กับโรคทั่วไปตั้งแต่ 2568 · ผู้สูงอายุ 22.5% ของประชากร (14.6 ล้านคน)</div>`;
+}
+
+/* ---------------- แท็บ บันทึก เปิด พิมพ์ ---------------- */
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll("section.tab").forEach(s=>s.classList.toggle("on",s.id===b.dataset.t));window.scrollTo(0,0);});
+function autosave(){try{localStorage.setItem("ma_review_autosave",JSON.stringify(S));}catch(e){}}
+function saveCase(){const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download=`สรุปกรมธรรม์_${(S.client.name||"ลูกค้า").replace(/\s+/g,"_")}_${S.client.meetDate||""}.json`;a.click();}
+function loadCase(inp){const f=inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{apply(JSON.parse(rd.result));}catch(e){alert("เปิดไฟล์ไม่ได้");}};rd.readAsText(f);inp.value="";}
+function apply(d){const b=blankCase();S={...b,...d,client:{...b.client,...d.client},target:{...b.target,...d.target},retire:{...b.retire,...d.retire},policies:(d.policies||[]).map(p=>({...blankPolicy(),...p})),claims:d.claims||[]};renderForms();recalc();}
+function newCase(){if(confirm("ล้างข้อมูลเคสนี้แล้วเริ่มใหม่?")){S=blankCase();renderForms();recalc();}}
+function printReport(){window.print();}
+
+/* ตัวอย่าง: ตัวเลขเกษียณจากไฟล์ template 2 (อายุ 51 เกษียณ 55) กรมธรรม์เป็นตัวอย่างสมมติ */
+function loadSample(){
+  const d=blankCase();
+  Object.assign(d.client,{name:"คุณตัวอย่าง ใจดี",nick:"ตัวอย่าง",age:51,gender:"M",marital:"สมรส",job:"ผู้จัดการฝ่าย",agent:"",income:1440000,famExp:480000,kids:1,youngKid:16,parents:1,
+    debt:1500000,edu:800000,liquid:500000,supportYears:6,taxRate:20,wSS:"มี",wGroupIPD:100000,wGroupRoom:2500,wGroupOPD:1000,wGroupLife:500000,
+    healthNote:"ความดันสูงเล็กน้อย ทานยาอยู่",concern:"พ่อเป็นมะเร็งปอด ค่ารักษาประมาณ 1,000,000"});
+  d.policies=[
+    {...blankPolicy(),company:"FWD",plan:"ตลอดชีพ (ตัวอย่าง)",type:"life",startAge:40,sa:1000000,prem:38000,riderPrem:22000,payTo:60,coverTo:99,room:3000,ipdYear:500000,ded:0,ci:500000,hb:1000,wp:"มี"},
+    {...blankPolicy(),company:"กรุงเทพประกันชีวิต",plan:"บำนาญ 60 (ตัวอย่าง)",type:"annuity",startAge:45,sa:250000,prem:200000,payTo:60,coverTo:85,cbAmt:250680,cbFrom:60,cbTo:85},
+    {...blankPolicy(),company:"เมืองไทย",plan:"PA (ตัวอย่าง)",type:"pa",startAge:51,prem:3500,payTo:52,coverTo:52,add:500000,paMed:20000}
+  ];
+  d.claims=[{date:"2025-08-01",cause:"ไส้ติ่งอักเสบ",hosp:"รพ.เอกชน",cost:180000,paid:100000,self:80000,pol:"ประกันกลุ่ม"}];
+  Object.assign(d.retire,{retireAge:55,lifeExp:85,expInf:0,lastSalary:"",workYears:6,pvdBal:500000,salaryYear:1440000,pvdEmp:5,pvdEr:5,pvdRet:5,salGrow:3,
+    ssYears:30,ssMonth:8500,fundOther:1000000,invest:2000000,investRet:4,ePersonal:360000});
+  apply(d);
+}
+
+renderInsight();
+try{const s=localStorage.getItem("ma_review_autosave");if(s)apply(JSON.parse(s));else{renderForms();recalc();}}catch(e){renderForms();recalc();}
+</script>
+</body>
+</html>
